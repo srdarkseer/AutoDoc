@@ -1,0 +1,52 @@
+{
+  "name": "autodoc",
+  "version": "1.0.0",
+  "description": "Intelligent Code & API Documentation Generator",
+  "main": "src/index.js",
+  "bin": {
+    "autodoc": "./bin/autodoc.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "cli": "node bin/autodoc.js",
+    "test": "jest",
+    "python:install": "cd python-service && pip install -r requirements.txt",
+    "python:start": "cd python-service && python app.py"
+  },
+  "keywords": [
+    "documentation",
+    "code-analysis",
+    "api-docs",
+    "ai",
+    "cli-tool"
+  ],
+  "author": "AutoDoc Team",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^11.1.0",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1",
+    "fs-extra": "^11.1.1",
+    "glob": "^10.3.10",
+    "sqlite3": "^5.1.6",
+    "axios": "^1.6.2",
+    "marked": "^9.1.6",
+    "highlight.js": "^11.9.0",
+    "mermaid": "^10.6.1",
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "multer": "^1.4.5-lts.1",
+    "swagger-parser": "^10.0.3",
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.8"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
