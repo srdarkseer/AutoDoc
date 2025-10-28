@@ -2,15 +2,19 @@
   "name": "autodoc",
   "version": "1.0.0",
   "description": "Intelligent Code & API Documentation Generator",
-  "main": "src/index.js",
+  "main": "dist/index.js",
   "bin": {
-    "autodoc": "./bin/autodoc.js"
+    "autodoc": "./dist/bin/autodoc.js"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "cli": "node bin/autodoc.js",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "dev:watch": "nodemon --exec ts-node src/index.ts",
+    "cli": "ts-node bin/autodoc.ts",
     "test": "jest",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
     "python:install": "cd python-service && pip install -r requirements.txt",
     "python:start": "cd python-service && python app.py"
   },
@@ -44,7 +48,18 @@
   "devDependencies": {
     "nodemon": "^3.0.2",
     "jest": "^29.7.0",
-    "@types/jest": "^29.5.8"
+    "@types/jest": "^29.5.8",
+    "@types/node": "^20.10.5",
+    "@types/express": "^4.17.21",
+    "@types/cors": "^2.8.17",
+    "@types/multer": "^1.4.11",
+    "@types/fs-extra": "^11.0.4",
+    "@types/marked": "^6.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0",
+    "eslint": "^8.56.0",
+    "ts-node": "^10.9.2",
+    "ts-jest": "^29.1.1"
   },
   "engines": {
     "node": ">=16.0.0"

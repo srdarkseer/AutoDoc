@@ -1,7 +1,28 @@
-const fs = require('fs-extra');
-const path = require('path');
+import fs from 'fs-extra';
+import path from 'path';
+import { 
+  FileAnalysis, 
+  FunctionInfo, 
+  ClassInfo, 
+  InterfaceInfo, 
+  TypeInfo, 
+  StructInfo, 
+  EnumInfo,
+  ImportInfo, 
+  ExportInfo, 
+  CommentInfo, 
+  VariableInfo, 
+  PackageInfo,
+  DecoratorInfo,
+  FieldInfo,
+  EnumValueInfo,
+  ParameterInfo,
+  PropertyInfo
+} from '../types';
 
-class CodeParser {
+export class CodeParser {
+  private parsers: Record<string, (content: string, filePath: string) => Promise<FileAnalysis>>;
+
   constructor() {
     this.parsers = {
       javascript: this.parseJavaScript.bind(this),
@@ -13,7 +34,7 @@ class CodeParser {
     };
   }
 
-  async parseFile(filePath) {
+  public async parseFile(filePath: string): Promise<FileAnalysis> {
     try {
       const content = await fs.readFile(filePath, 'utf8');
       const language = this.detectLanguage(filePath);
@@ -30,13 +51,13 @@ class CodeParser {
 
       return await parser(content, filePath);
     } catch (error) {
-      throw new Error(`Failed to parse file ${filePath}: ${error.message}`);
+      throw new Error(`Failed to parse file ${filePath}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
-  detectLanguage(filePath) {
+  private detectLanguage(filePath: string): string {
     const ext = path.extname(filePath).toLowerCase();
-    const languageMap = {
+    const languageMap: Record<string, string> = {
       '.js': 'javascript',
       '.jsx': 'javascript',
       '.ts': 'typescript',
@@ -44,14 +65,55 @@ class CodeParser {
       '.py': 'python',
       '.java': 'java',
       '.go': 'go',
-      '.rs': 'rust'
+      '.rs': 'rust',
+      '.cpp': 'cpp',
+      '.c': 'c',
+      '.cs': 'csharp',
+      '.php': 'php',
+      '.rb': 'ruby',
+      '.swift': 'swift',
+      '.kt': 'kotlin',
+      '.scala': 'scala',
+      '.clj': 'clojure',
+      '.hs': 'haskell',
+      '.ml': 'ocaml',
+      '.fs': 'fsharp',
+      '.vb': 'vbnet',
+      '.r': 'r',
+      '.m': 'matlab',
+      '.pl': 'perl',
+      '.sh': 'shell',
+      '.bash': 'shell',
+      '.zsh': 'shell',
+      '.fish': 'shell',
+      '.ps1': 'powershell',
+      '.bat': 'batch',
+      '.cmd': 'batch',
+      '.html': 'html',
+      '.css': 'css',
+      '.scss': 'scss',
+      '.sass': 'sass',
+      '.less': 'less',
+      '.styl': 'stylus',
+      '.xml': 'xml',
+      '.json': 'json',
+      '.yaml': 'yaml',
+      '.yml': 'yaml',
+      '.toml': 'toml',
+      '.ini': 'ini',
+      '.env': 'environment',
+      '.md': 'markdown',
+      '.txt': 'text',
+      '.sql': 'sql',
+      '.graphql': 'graphql',
+      '.gql': 'graphql'
     };
     return languageMap[ext] || 'unknown';
   }
 
-  parseJavaScript(content, filePath) {
+  private async parseJavaScript(content: string, filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
-    const analysis = {
+    const analysis: FileAnalysis = {
       language: 'javascript',
       content,
       lines: lines.length,
@@ -71,12 +133,12 @@ class CodeParser {
     const exportRegex = /export\s+(?:default\s+)?(?:function\s+(\w+)|class\s+(\w+)|const\s+(\w+)|let\s+(\w+)|var\s+(\w+))/g;
     const commentRegex = /\/\/(.*)|\/\*[\s\S]*?\*\//g;
 
-    let match;
+    let match: RegExpExecArray | null;
     
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions.push({
-        name: match[1] || match[2] || match[3],
+      analysis.functions!.push({
+        name: match[1] || match[2] || match[3] || '',
         line: this.getLineNumber(content, match.index),
         type: match[1] ? 'function' : 'arrow'
       });
@@ -84,7 +146,7 @@ class CodeParser {
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes.push({
+      analysis.classes!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -92,7 +154,7 @@ class CodeParser {
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports.push({
+      analysis.imports!.push({
         module: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -100,15 +162,15 @@ class CodeParser {
 
     // Extract exports
     while ((match = exportRegex.exec(content)) !== null) {
-      analysis.exports.push({
-        name: match[1] || match[2] || match[3] || match[4] || match[5],
+      analysis.exports!.push({
+        name: match[1] || match[2] || match[3] || match[4] || match[5] || '',
         line: this.getLineNumber(content, match.index)
       });
     }
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments.push({
+      analysis.comments!.push({
         content: match[1] || match[0],
         line: this.getLineNumber(content, match.index),
         type: match[1] ? 'line' : 'block'
@@ -118,9 +180,9 @@ class CodeParser {
     return analysis;
   }
 
-  parseTypeScript(content, filePath) {
+  private async parseTypeScript(content: string, filePath: string): Promise<FileAnalysis> {
     // TypeScript parsing extends JavaScript parsing
-    const jsAnalysis = this.parseJavaScript(content, filePath);
+    const jsAnalysis = await this.parseJavaScript(content, filePath);
     jsAnalysis.language = 'typescript';
 
     // Add TypeScript-specific parsing
@@ -128,11 +190,11 @@ class CodeParser {
     const typeRegex = /type\s+(\w+)/g;
     const decoratorRegex = /@(\w+)/g;
 
-    let match;
+    let match: RegExpExecArray | null;
 
     // Extract interfaces
     while ((match = interfaceRegex.exec(content)) !== null) {
-      jsAnalysis.interfaces = jsAnalysis.interfaces || [];
+      if (!jsAnalysis.interfaces) jsAnalysis.interfaces = [];
       jsAnalysis.interfaces.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
@@ -141,7 +203,7 @@ class CodeParser {
 
     // Extract type definitions
     while ((match = typeRegex.exec(content)) !== null) {
-      jsAnalysis.types = jsAnalysis.types || [];
+      if (!jsAnalysis.types) jsAnalysis.types = [];
       jsAnalysis.types.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
@@ -150,7 +212,7 @@ class CodeParser {
 
     // Extract decorators
     while ((match = decoratorRegex.exec(content)) !== null) {
-      jsAnalysis.decorators = jsAnalysis.decorators || [];
+      if (!jsAnalysis.decorators) jsAnalysis.decorators = [];
       jsAnalysis.decorators.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
@@ -160,9 +222,9 @@ class CodeParser {
     return jsAnalysis;
   }
 
-  parsePython(content, filePath) {
+  private async parsePython(content: string, filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
-    const analysis = {
+    const analysis: FileAnalysis = {
       language: 'python',
       content,
       lines: lines.length,
@@ -179,11 +241,11 @@ class CodeParser {
     const importRegex = /(?:from\s+(\S+)\s+)?import\s+(\S+)/g;
     const commentRegex = /#(.*)/g;
 
-    let match;
+    let match: RegExpExecArray | null;
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions.push({
+      analysis.functions!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -191,7 +253,7 @@ class CodeParser {
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes.push({
+      analysis.classes!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -199,7 +261,7 @@ class CodeParser {
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports.push({
+      analysis.imports!.push({
         module: match[2],
         from: match[1],
         line: this.getLineNumber(content, match.index)
@@ -208,7 +270,7 @@ class CodeParser {
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments.push({
+      analysis.comments!.push({
         content: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -217,9 +279,9 @@ class CodeParser {
     return analysis;
   }
 
-  parseJava(content, filePath) {
+  private async parseJava(content: string, filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
-    const analysis = {
+    const analysis: FileAnalysis = {
       language: 'java',
       content,
       lines: lines.length,
@@ -237,11 +299,11 @@ class CodeParser {
     const packageRegex = /package\s+([^;]+);/g;
     const commentRegex = /\/\/(.*)|\/\*[\s\S]*?\*\//g;
 
-    let match;
+    let match: RegExpExecArray | null;
 
     // Extract functions/methods
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions.push({
+      analysis.functions!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -249,7 +311,7 @@ class CodeParser {
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes.push({
+      analysis.classes!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -257,7 +319,7 @@ class CodeParser {
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports.push({
+      analysis.imports!.push({
         module: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -265,7 +327,7 @@ class CodeParser {
 
     // Extract package declarations
     while ((match = packageRegex.exec(content)) !== null) {
-      analysis.packages.push({
+      analysis.packages!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -273,7 +335,7 @@ class CodeParser {
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments.push({
+      analysis.comments!.push({
         content: match[1] || match[0],
         line: this.getLineNumber(content, match.index),
         type: match[1] ? 'line' : 'block'
@@ -283,9 +345,9 @@ class CodeParser {
     return analysis;
   }
 
-  parseGo(content, filePath) {
+  private async parseGo(content: string, filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
-    const analysis = {
+    const analysis: FileAnalysis = {
       language: 'go',
       content,
       lines: lines.length,
@@ -303,11 +365,11 @@ class CodeParser {
     const packageRegex = /package\s+(\w+)/g;
     const commentRegex = /\/\/(.*)/g;
 
-    let match;
+    let match: RegExpExecArray | null;
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions.push({
+      analysis.functions!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -315,7 +377,7 @@ class CodeParser {
 
     // Extract structs
     while ((match = structRegex.exec(content)) !== null) {
-      analysis.structs.push({
+      analysis.structs!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -323,7 +385,7 @@ class CodeParser {
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports.push({
+      analysis.imports!.push({
         module: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -331,7 +393,7 @@ class CodeParser {
 
     // Extract package declarations
     while ((match = packageRegex.exec(content)) !== null) {
-      analysis.packages.push({
+      analysis.packages!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -339,7 +401,7 @@ class CodeParser {
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments.push({
+      analysis.comments!.push({
         content: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -348,9 +410,9 @@ class CodeParser {
     return analysis;
   }
 
-  parseRust(content, filePath) {
+  private async parseRust(content: string, filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
-    const analysis = {
+    const analysis: FileAnalysis = {
       language: 'rust',
       content,
       lines: lines.length,
@@ -368,11 +430,11 @@ class CodeParser {
     const importRegex = /use\s+([^;]+);/g;
     const commentRegex = /\/\/(.*)|\/\*[\s\S]*?\*\//g;
 
-    let match;
+    let match: RegExpExecArray | null;
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions.push({
+      analysis.functions!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -380,7 +442,7 @@ class CodeParser {
 
     // Extract structs
     while ((match = structRegex.exec(content)) !== null) {
-      analysis.structs.push({
+      analysis.structs!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -388,7 +450,7 @@ class CodeParser {
 
     // Extract enums
     while ((match = enumRegex.exec(content)) !== null) {
-      analysis.enums.push({
+      analysis.enums!.push({
         name: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -396,7 +458,7 @@ class CodeParser {
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports.push({
+      analysis.imports!.push({
         module: match[1],
         line: this.getLineNumber(content, match.index)
       });
@@ -404,7 +466,7 @@ class CodeParser {
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments.push({
+      analysis.comments!.push({
         content: match[1] || match[0],
         line: this.getLineNumber(content, match.index),
         type: match[1] ? 'line' : 'block'
@@ -414,9 +476,7 @@ class CodeParser {
     return analysis;
   }
 
-  getLineNumber(content, index) {
+  private getLineNumber(content: string, index: number): number {
     return content.substring(0, index).split('\n').length;
   }
 }
-
-module.exports = { CodeParser };
