@@ -1,0 +1,251 @@
+const fs = require('fs-extra');
+const path = require('path');
+
+class DependencyAnalyzer {
+  async analyze(projectPath) {
+    const dependencies = {
+      node: await this.analyzeNodeDependencies(projectPath),
+      python: await this.analyzePythonDependencies(projectPath),
+      java: await this.analyzeJavaDependencies(projectPath),
+      go: await this.analyzeGoDependencies(projectPath),
+      rust: await this.analyzeRustDependencies(projectPath)
+    };
+
+    return dependencies;
+  }
+
+  async analyzeNodeDependencies(projectPath) {
+    const packageJsonPath = path.join(projectPath, 'package.json');
+    const packageLockPath = path.join(projectPath, 'package-lock.json');
+    const yarnLockPath = path.join(projectPath, 'yarn.lock');
+
+    const nodeDeps = {
+      hasPackageJson: false,
+      dependencies: {},
+      devDependencies: {},
+      scripts: {},
+      engines: {},
+      hasLockFile: false,
+      lockFileType: null
+    };
+
+    try {
+      if (await fs.pathExists(packageJsonPath)) {
+        const packageJson = await fs.readJson(packageJsonPath);
+        nodeDeps.hasPackageJson = true;
+        nodeDeps.dependencies = packageJson.dependencies || {};
+        nodeDeps.devDependencies = packageJson.devDependencies || {};
+        nodeDeps.scripts = packageJson.scripts || {};
+        nodeDeps.engines = packageJson.engines || {};
+      }
+
+      if (await fs.pathExists(packageLockPath)) {
+        nodeDeps.hasLockFile = true;
+        nodeDeps.lockFileType = 'npm';
+      } else if (await fs.pathExists(yarnLockPath)) {
+        nodeDeps.hasLockFile = true;
+        nodeDeps.lockFileType = 'yarn';
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not analyze Node.js dependencies:', error.message);
+    }
+
+    return nodeDeps;
+  }
+
+  async analyzePythonDependencies(projectPath) {
+    const requirementsPath = path.join(projectPath, 'requirements.txt');
+    const pyProjectPath = path.join(projectPath, 'pyproject.toml');
+    const setupPyPath = path.join(projectPath, 'setup.py');
+
+    const pythonDeps = {
+      hasRequirements: false,
+      hasPyProject: false,
+      hasSetupPy: false,
+      dependencies: [],
+      devDependencies: []
+    };
+
+    try {
+      if (await fs.pathExists(requirementsPath)) {
+        const requirements = await fs.readFile(requirementsPath, 'utf8');
+        pythonDeps.hasRequirements = true;
+        pythonDeps.dependencies = this.parseRequirements(requirements);
+      }
+
+      if (await fs.pathExists(pyProjectPath)) {
+        pythonDeps.hasPyProject = true;
+        // TODO: Parse pyproject.toml
+      }
+
+      if (await fs.pathExists(setupPyPath)) {
+        pythonDeps.hasSetupPy = true;
+        // TODO: Parse setup.py
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not analyze Python dependencies:', error.message);
+    }
+
+    return pythonDeps;
+  }
+
+  async analyzeJavaDependencies(projectPath) {
+    const pomPath = path.join(projectPath, 'pom.xml');
+    const gradlePath = path.join(projectPath, 'build.gradle');
+    const gradleKtsPath = path.join(projectPath, 'build.gradle.kts');
+
+    const javaDeps = {
+      hasPom: false,
+      hasGradle: false,
+      buildSystem: null,
+      dependencies: []
+    };
+
+    try {
+      if (await fs.pathExists(pomPath)) {
+        javaDeps.hasPom = true;
+        javaDeps.buildSystem = 'maven';
+        // TODO: Parse pom.xml
+      }
+
+      if (await fs.pathExists(gradlePath) || await fs.pathExists(gradleKtsPath)) {
+        javaDeps.hasGradle = true;
+        javaDeps.buildSystem = 'gradle';
+        // TODO: Parse build.gradle
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not analyze Java dependencies:', error.message);
+    }
+
+    return javaDeps;
+  }
+
+  async analyzeGoDependencies(projectPath) {
+    const goModPath = path.join(projectPath, 'go.mod');
+    const goSumPath = path.join(projectPath, 'go.sum');
+
+    const goDeps = {
+      hasGoMod: false,
+      hasGoSum: false,
+      module: null,
+      goVersion: null,
+      dependencies: []
+    };
+
+    try {
+      if (await fs.pathExists(goModPath)) {
+        const goMod = await fs.readFile(goModPath, 'utf8');
+        goDeps.hasGoMod = true;
+        
+        // Parse go.mod
+        const moduleMatch = goMod.match(/module\s+(\S+)/);
+        if (moduleMatch) {
+          goDeps.module = moduleMatch[1];
+        }
+
+        const versionMatch = goMod.match(/go\s+(\S+)/);
+        if (versionMatch) {
+          goDeps.goVersion = versionMatch[1];
+        }
+
+        // Extract dependencies
+        const depMatches = goMod.match(/require\s+\(([\s\S]*?)\)/g);
+        if (depMatches) {
+          depMatches.forEach(match => {
+            const deps = match.match(/(\S+)\s+(\S+)/g);
+            if (deps) {
+              deps.forEach(dep => {
+                const [name, version] = dep.split(/\s+/);
+                goDeps.dependencies.push({ name, version });
+              });
+            }
+          });
+        }
+      }
+
+      if (await fs.pathExists(goSumPath)) {
+        goDeps.hasGoSum = true;
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not analyze Go dependencies:', error.message);
+    }
+
+    return goDeps;
+  }
+
+  async analyzeRustDependencies(projectPath) {
+    const cargoTomlPath = path.join(projectPath, 'Cargo.toml');
+    const cargoLockPath = path.join(projectPath, 'Cargo.lock');
+
+    const rustDeps = {
+      hasCargoToml: false,
+      hasCargoLock: false,
+      package: null,
+      version: null,
+      dependencies: [],
+      devDependencies: []
+    };
+
+    try {
+      if (await fs.pathExists(cargoTomlPath)) {
+        const cargoToml = await fs.readFile(cargoTomlPath, 'utf8');
+        rustDeps.hasCargoToml = true;
+        
+        // Parse Cargo.toml
+        const packageMatch = cargoToml.match(/\[package\]\s+name\s*=\s*["']([^"']+)["']/);
+        if (packageMatch) {
+          rustDeps.package = packageMatch[1];
+        }
+
+        const versionMatch = cargoToml.match(/\[package\]\s+version\s*=\s*["']([^"']+)["']/);
+        if (versionMatch) {
+          rustDeps.version = versionMatch[1];
+        }
+
+        // Extract dependencies
+        const depMatches = cargoToml.match(/\[dependencies\]\s+([\s\S]*?)(?=\[|$)/g);
+        if (depMatches) {
+          depMatches.forEach(match => {
+            const deps = match.match(/(\w+)\s*=\s*["']([^"']+)["']/g);
+            if (deps) {
+              deps.forEach(dep => {
+                const [name, version] = dep.split(/\s*=\s*["']/);
+                rustDeps.dependencies.push({ name, version });
+              });
+            }
+          });
+        }
+      }
+
+      if (await fs.pathExists(cargoLockPath)) {
+        rustDeps.hasCargoLock = true;
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not analyze Rust dependencies:', error.message);
+    }
+
+    return rustDeps;
+  }
+
+  parseRequirements(content) {
+    const dependencies = [];
+    const lines = content.split('\n');
+
+    lines.forEach(line => {
+      line = line.trim();
+      if (line && !line.startsWith('#')) {
+        const parts = line.split(/[>=<!=]/);
+        if (parts.length > 0) {
+          dependencies.push({
+            name: parts[0].trim(),
+            version: line.substring(parts[0].length).trim()
+          });
+        }
+      }
+    });
+
+    return dependencies;
+  }
+}
+
+module.exports = { DependencyAnalyzer };
