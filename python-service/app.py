@@ -4,6 +4,7 @@ import json
 import os
 import sys
 from typing import Dict, List, Any, Optional
+from datetime import datetime
 import requests
 import logging
 
@@ -294,7 +295,7 @@ def health_check():
     return jsonify({
         'status': 'OK',
         'service': 'AutoDoc Python AI Service',
-        'timestamp': str(pd.Timestamp.now())
+        'timestamp': datetime.now().isoformat()
     })
 
 @app.route('/api/generate-docs', methods=['POST'])
@@ -428,7 +429,6 @@ def generate_mermaid_diagram(structure: Dict[str, Any], diagram_type: str) -> st
 """
 
 if __name__ == '__main__':
-    import pandas as pd
     port = int(os.getenv('PYTHON_SERVICE_PORT', 5000))
     debug = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
     
