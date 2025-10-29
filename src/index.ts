@@ -19,11 +19,11 @@ class AutoDocServer {
   private app: express.Application;
   private port: number;
   private db: DatabaseManager;
-  private upload: Multer;
+  private upload!: Multer;
 
   constructor() {
     this.app = express();
-    this.port = parseInt(process.env.PORT || '3000', 10);
+    this.port = parseInt(process.env['PORT'] || '3000', 10);
     this.db = new DatabaseManager();
     this.setupMiddleware();
     this.setupRoutes();
@@ -36,12 +36,12 @@ class AutoDocServer {
     
     // Configure multer for file uploads
     const storage = multer.diskStorage({
-      destination: (req: Request, file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
+      destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
         const uploadDir = 'uploads';
         fs.ensureDirSync(uploadDir);
         cb(null, uploadDir);
       },
-      filename: (req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
+      filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
         cb(null, Date.now() + '-' + file.originalname);
       }
     });
@@ -51,7 +51,7 @@ class AutoDocServer {
 
   private setupRoutes(): void {
     // Health check
-    this.app.get('/health', (req: Request, res: Response) => {
+    this.app.get('/health', (_req: Request, res: Response) => {
       res.json({ status: 'OK', timestamp: new Date().toISOString() });
     });
 
@@ -80,14 +80,14 @@ class AutoDocServer {
           data: analysis
         };
         
-        res.json(response);
+        return res.json(response);
       } catch (error) {
         console.error('Analysis error:', error);
         const response: ApiResponse = {
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error occurred'
         };
-        res.status(500).json(response);
+        return res.status(500).json(response);
       }
     });
 
@@ -128,33 +128,33 @@ class AutoDocServer {
           data: documentation
         };
         
-        res.json(response);
+        return res.json(response);
       } catch (error) {
         console.error('Documentation generation error:', error);
         const response: ApiResponse = {
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error occurred'
         };
-        res.status(500).json(response);
+        return res.status(500).json(response);
       }
     });
 
     // Get analysis history
-    this.app.get('/api/analyses', async (req: Request, res: Response) => {
+    this.app.get('/api/analyses', async (_req: Request, res: Response) => {
       try {
         const analyses = await this.db.getAllAnalyses();
         const response: ApiResponse = {
           success: true,
           data: analyses
         };
-        res.json(response);
+        return res.json(response);
       } catch (error) {
         console.error('Error fetching analyses:', error);
         const response: ApiResponse = {
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error occurred'
         };
-        res.status(500).json(response);
+        return res.status(500).json(response);
       }
     });
 
@@ -162,6 +162,13 @@ class AutoDocServer {
     this.app.get('/api/docs/:id', async (req: Request, res: Response) => {
       try {
         const { id } = req.params;
+        if (!id) {
+          return res.status(400).json({
+            success: false,
+            error: 'Documentation ID is required'
+          });
+        }
+        
         const documentation = await this.db.getDocumentation(id);
         
         if (!documentation) {
@@ -176,19 +183,19 @@ class AutoDocServer {
           data: documentation
         };
         
-        res.json(response);
+        return res.json(response);
       } catch (error) {
         console.error('Error fetching documentation:', error);
         const response: ApiResponse = {
           success: false,
           error: error instanceof Error ? error.message : 'Unknown error occurred'
         };
-        res.status(500).json(response);
+        return res.status(500).json(response);
       }
     });
 
     // Error handling middleware
-    this.app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
+    this.app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
       console.error('Unhandled error:', error);
       const response: ApiResponse = {
         success: false,
@@ -198,7 +205,7 @@ class AutoDocServer {
     });
 
     // 404 handler
-    this.app.use((req: Request, res: Response) => {
+    this.app.use((_req: Request, res: Response) => {
       const response: ApiResponse = {
         success: false,
         error: 'Route not found'

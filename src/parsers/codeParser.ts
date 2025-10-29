@@ -2,9 +2,6 @@ import fs from 'fs-extra';
 import path from 'path';
 import { 
   FileAnalysis, 
-  FunctionInfo, 
-  ClassInfo, 
-  InterfaceInfo, 
   ImportInfo
 } from '../types';
 
