@@ -32,7 +32,7 @@ services:
       dockerfile: python-service/Dockerfile
     container_name: autodoc-python
     ports:
-      - "5000:5000"
+      - "5001:5000"
     environment:
       - PYTHON_SERVICE_PORT=5000
       - FLASK_DEBUG=false
