@@ -5,19 +5,7 @@ import {
   FunctionInfo, 
   ClassInfo, 
   InterfaceInfo, 
-  TypeInfo, 
-  StructInfo, 
-  EnumInfo,
-  ImportInfo, 
-  ExportInfo, 
-  CommentInfo, 
-  VariableInfo, 
-  PackageInfo,
-  DecoratorInfo,
-  FieldInfo,
-  EnumValueInfo,
-  ParameterInfo,
-  PropertyInfo
+  ImportInfo
 } from '../types';
 
 export class CodeParser {
@@ -111,7 +99,7 @@ export class CodeParser {
     return languageMap[ext] || 'unknown';
   }
 
-  private async parseJavaScript(content: string, filePath: string): Promise<FileAnalysis> {
+  private async parseJavaScript(content: string, _filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
     const analysis: FileAnalysis = {
       language: 'javascript',
@@ -146,26 +134,33 @@ export class CodeParser {
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.classes!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports!.push({
-        module: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.imports!.push({
+          module: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract exports
     while ((match = exportRegex.exec(content)) !== null) {
-      analysis.exports!.push({
-        name: match[1] || match[2] || match[3] || match[4] || match[5] || '',
-        line: this.getLineNumber(content, match.index)
-      });
+      const exportName = match[1] || match[2] || match[3] || match[4] || match[5] || '';
+      if (exportName) {
+        analysis.exports!.push({
+          name: exportName,
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract comments
@@ -194,35 +189,41 @@ export class CodeParser {
 
     // Extract interfaces
     while ((match = interfaceRegex.exec(content)) !== null) {
-      if (!jsAnalysis.interfaces) jsAnalysis.interfaces = [];
-      jsAnalysis.interfaces.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        if (!jsAnalysis.interfaces) jsAnalysis.interfaces = [];
+        jsAnalysis.interfaces.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract type definitions
     while ((match = typeRegex.exec(content)) !== null) {
-      if (!jsAnalysis.types) jsAnalysis.types = [];
-      jsAnalysis.types.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        if (!jsAnalysis.types) jsAnalysis.types = [];
+        jsAnalysis.types.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract decorators
     while ((match = decoratorRegex.exec(content)) !== null) {
-      if (!jsAnalysis.decorators) jsAnalysis.decorators = [];
-      jsAnalysis.decorators.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        if (!jsAnalysis.decorators) jsAnalysis.decorators = [];
+        jsAnalysis.decorators.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     return jsAnalysis;
   }
 
-  private async parsePython(content: string, filePath: string): Promise<FileAnalysis> {
+  private async parsePython(content: string, _filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
     const analysis: FileAnalysis = {
       language: 'python',
@@ -245,41 +246,53 @@ export class CodeParser {
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.functions!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.classes!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports!.push({
-        module: match[2],
-        from: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[2]) {
+        const importInfo: ImportInfo = {
+          module: match[2],
+          line: this.getLineNumber(content, match.index)
+        };
+        if (match[1]) {
+          importInfo.from = match[1];
+        }
+        analysis.imports!.push(importInfo);
+      }
     }
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments!.push({
-        content: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.comments!.push({
+          content: match[1],
+          line: this.getLineNumber(content, match.index),
+          type: 'line'
+        });
+      }
     }
 
     return analysis;
   }
 
-  private async parseJava(content: string, filePath: string): Promise<FileAnalysis> {
+  private async parseJava(content: string, _filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
     const analysis: FileAnalysis = {
       language: 'java',
@@ -303,34 +316,42 @@ export class CodeParser {
 
     // Extract functions/methods
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.functions!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract classes
     while ((match = classRegex.exec(content)) !== null) {
-      analysis.classes!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.classes!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports!.push({
-        module: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.imports!.push({
+          module: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract package declarations
     while ((match = packageRegex.exec(content)) !== null) {
-      analysis.packages!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.packages!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract comments
@@ -345,7 +366,7 @@ export class CodeParser {
     return analysis;
   }
 
-  private async parseGo(content: string, filePath: string): Promise<FileAnalysis> {
+  private async parseGo(content: string, _filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
     const analysis: FileAnalysis = {
       language: 'go',
@@ -369,48 +390,59 @@ export class CodeParser {
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.functions!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract structs
     while ((match = structRegex.exec(content)) !== null) {
-      analysis.structs!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.structs!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports!.push({
-        module: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.imports!.push({
+          module: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract package declarations
     while ((match = packageRegex.exec(content)) !== null) {
-      analysis.packages!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.packages!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract comments
     while ((match = commentRegex.exec(content)) !== null) {
-      analysis.comments!.push({
-        content: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.comments!.push({
+          content: match[1],
+          line: this.getLineNumber(content, match.index),
+          type: 'line'
+        });
+      }
     }
 
     return analysis;
   }
 
-  private async parseRust(content: string, filePath: string): Promise<FileAnalysis> {
+  private async parseRust(content: string, _filePath: string): Promise<FileAnalysis> {
     const lines = content.split('\n');
     const analysis: FileAnalysis = {
       language: 'rust',
@@ -434,34 +466,42 @@ export class CodeParser {
 
     // Extract functions
     while ((match = functionRegex.exec(content)) !== null) {
-      analysis.functions!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.functions!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract structs
     while ((match = structRegex.exec(content)) !== null) {
-      analysis.structs!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.structs!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract enums
     while ((match = enumRegex.exec(content)) !== null) {
-      analysis.enums!.push({
-        name: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.enums!.push({
+          name: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract imports
     while ((match = importRegex.exec(content)) !== null) {
-      analysis.imports!.push({
-        module: match[1],
-        line: this.getLineNumber(content, match.index)
-      });
+      if (match[1]) {
+        analysis.imports!.push({
+          module: match[1],
+          line: this.getLineNumber(content, match.index)
+        });
+      }
     }
 
     // Extract comments

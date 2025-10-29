@@ -35,8 +35,7 @@ export class DependencyAnalyzer {
       devDependencies: {},
       scripts: {},
       engines: {},
-      hasLockFile: false,
-      lockFileType: undefined
+      hasLockFile: false
     };
 
     try {
@@ -121,7 +120,6 @@ export class DependencyAnalyzer {
     const javaDeps: JavaDependencies = {
       hasPom: false,
       hasGradle: false,
-      buildSystem: undefined,
       dependencies: []
     };
 
@@ -151,8 +149,6 @@ export class DependencyAnalyzer {
     const goDeps: GoDependencies = {
       hasGoMod: false,
       hasGoSum: false,
-      module: undefined,
-      goVersion: undefined,
       dependencies: []
     };
 
@@ -163,12 +159,12 @@ export class DependencyAnalyzer {
         
         // Parse go.mod
         const moduleMatch = goMod.match(/module\s+(\S+)/);
-        if (moduleMatch) {
+        if (moduleMatch && moduleMatch[1]) {
           goDeps.module = moduleMatch[1];
         }
 
         const versionMatch = goMod.match(/go\s+(\S+)/);
-        if (versionMatch) {
+        if (versionMatch && versionMatch[1]) {
           goDeps.goVersion = versionMatch[1];
         }
 
@@ -179,8 +175,10 @@ export class DependencyAnalyzer {
             const deps = match.match(/(\S+)\s+(\S+)/g);
             if (deps) {
               deps.forEach(dep => {
-                const [name, version] = dep.split(/\s+/);
-                goDeps.dependencies.push({ name, version });
+                const parts = dep.split(/\s+/);
+                if (parts.length >= 2 && parts[0] && parts[1]) {
+                  goDeps.dependencies.push({ name: parts[0], version: parts[1] });
+                }
               });
             }
           });
@@ -204,8 +202,6 @@ export class DependencyAnalyzer {
     const rustDeps: RustDependencies = {
       hasCargoToml: false,
       hasCargoLock: false,
-      package: undefined,
-      version: undefined,
       dependencies: [],
       devDependencies: []
     };
@@ -217,12 +213,12 @@ export class DependencyAnalyzer {
         
         // Parse Cargo.toml
         const packageMatch = cargoToml.match(/\[package\]\s+name\s*=\s*["']([^"']+)["']/);
-        if (packageMatch) {
+        if (packageMatch && packageMatch[1]) {
           rustDeps.package = packageMatch[1];
         }
 
         const versionMatch = cargoToml.match(/\[package\]\s+version\s*=\s*["']([^"']+)["']/);
-        if (versionMatch) {
+        if (versionMatch && versionMatch[1]) {
           rustDeps.version = versionMatch[1];
         }
 
@@ -233,8 +229,10 @@ export class DependencyAnalyzer {
             const deps = match.match(/(\w+)\s*=\s*["']([^"']+)["']/g);
             if (deps) {
               deps.forEach(dep => {
-                const [name, version] = dep.split(/\s*=\s*["']/);
-                rustDeps.dependencies.push({ name, version });
+                const parts = dep.split(/\s*=\s*["']/);
+                if (parts.length >= 2 && parts[0] && parts[1]) {
+                  rustDeps.dependencies.push({ name: parts[0], version: parts[1] });
+                }
               });
             }
           });
@@ -247,8 +245,10 @@ export class DependencyAnalyzer {
             const deps = match.match(/(\w+)\s*=\s*["']([^"']+)["']/g);
             if (deps) {
               deps.forEach(dep => {
-                const [name, version] = dep.split(/\s*=\s*["']/);
-                rustDeps.devDependencies.push({ name, version });
+                const parts = dep.split(/\s*=\s*["']/);
+                if (parts.length >= 2 && parts[0] && parts[1]) {
+                  rustDeps.devDependencies.push({ name: parts[0], version: parts[1] });
+                }
               });
             }
           });
@@ -273,11 +273,15 @@ export class DependencyAnalyzer {
       line = line.trim();
       if (line && !line.startsWith('#')) {
         const parts = line.split(/[>=<!=]/);
-        if (parts.length > 0) {
-          dependencies.push({
-            name: parts[0].trim(),
-            version: line.substring(parts[0].length).trim()
-          });
+        if (parts.length > 0 && parts[0]) {
+          const name = parts[0].trim();
+          const version = line.substring(name.length).trim();
+          if (name) {
+            dependencies.push({
+              name,
+              version
+            });
+          }
         }
       }
     });

@@ -62,7 +62,9 @@ class ProjectAnalyzer {
           imports: 0,
           comments: 0
         },
-        metadata: {}
+        metadata: {
+          hasGit: false
+        }
       };
 
       // Analyze project structure
@@ -101,7 +103,8 @@ class ProjectAnalyzer {
       analysis.statistics = this.calculateStatistics(analysis);
 
       // Extract metadata
-      analysis.metadata = await this.extractMetadata(projectPath);
+      const metadata = await this.extractMetadata(projectPath);
+      analysis.metadata = metadata;
 
       console.log('✅ Project analysis completed');
       return analysis;
@@ -243,10 +246,11 @@ class ProjectAnalyzer {
       stats.totalSize += file.size;
       
       // Count by language
-      if (!stats.languages[file.language]) {
-        stats.languages[file.language] = 0;
+      const language = file.language || 'unknown';
+      if (!stats.languages[language]) {
+        stats.languages[language] = 0;
       }
-      stats.languages[file.language]++;
+      stats.languages[language]++;
 
       // Count code elements if analysis is available
       if (file.analysis && !file.analysis.error) {
@@ -288,20 +292,22 @@ class ProjectAnalyzer {
     if (await fs.pathExists(packageJsonPath)) {
       try {
         const packageJson = await fs.readJson(packageJsonPath);
-        metadata.package = {
-          name: packageJson.name || '',
-          version: packageJson.version || '',
-          description: packageJson.description || '',
-          dependencies: packageJson.dependencies || {},
-          devDependencies: packageJson.devDependencies || {}
-        };
-        
-        // Extract additional metadata
-        metadata.license = packageJson.license;
-        metadata.repository = packageJson.repository?.url || packageJson.repository;
-        metadata.homepage = packageJson.homepage;
-        metadata.bugs = packageJson.bugs?.url || packageJson.bugs;
-        metadata.keywords = packageJson.keywords;
+        if (packageJson) {
+          metadata.package = {
+            name: packageJson.name || '',
+            version: packageJson.version || '',
+            description: packageJson.description || '',
+            dependencies: packageJson.dependencies || {},
+            devDependencies: packageJson.devDependencies || {}
+          };
+          
+          // Extract additional metadata
+          metadata.license = packageJson.license;
+          metadata.repository = packageJson.repository?.url || packageJson.repository;
+          metadata.homepage = packageJson.homepage;
+          metadata.bugs = packageJson.bugs?.url || packageJson.bugs;
+          metadata.keywords = packageJson.keywords;
+        }
       } catch (error) {
         console.warn('⚠️  Could not parse package.json:', error instanceof Error ? error.message : 'Unknown error');
       }
