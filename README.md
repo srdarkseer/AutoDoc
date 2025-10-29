@@ -183,13 +183,26 @@ AutoDoc/
 
 ## 🚀 Quick Start
 
-### Using Docker (Recommended)
+### Installing AutoDoc
 
 ```bash
 # Clone the repository
 git clone https://github.com/srdarkser/autodoc.git
 cd autodoc
 
+# Install dependencies
+npm install
+
+# Build the project
+npm run build
+
+# (Optional) Install globally for CLI access
+npm install -g .
+```
+
+### Using Docker (Recommended)
+
+```bash
 # Build and start all services
 docker-compose up -d
 
@@ -202,6 +215,34 @@ docker-compose logs -f
 # Stop services
 docker-compose down
 ```
+
+### Generate Documentation for Any Project
+
+**Simple CLI Usage:**
+```bash
+# Analyze any project on your system
+autodoc analyze /path/to/your/project
+
+# Example: Document a React app
+autodoc analyze ~/projects/my-react-app --output ./documentation
+
+# Example: Document current directory
+cd ~/my-project
+autodoc analyze . --output ./docs
+```
+
+**Using REST API:**
+```bash
+# Start the server
+autodoc serve  # or: docker-compose up -d
+
+# Analyze via API
+curl -X POST http://localhost:3000/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"projectPath": "/path/to/your/project"}'
+```
+
+📖 **For detailed usage instructions, see [USAGE.md](USAGE.md)**
 
 ### Manual Installation
 
