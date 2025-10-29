@@ -1,7 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import multer, { Multer } from 'multer';
-import path from 'path';
 import fs from 'fs-extra';
 import { analyzeProject } from './analyzers/projectAnalyzer';
 import { generateDocumentation } from './generators/docGenerator';

@@ -133,23 +133,26 @@ function generateDependenciesMarkdown(dependencies: any): string {
   return content;
 }
 
-function generateCodeAnalysisMarkdown(files: any[], options: DocumentationOptions): string {
+function generateCodeAnalysisMarkdown(files: any[], _options: DocumentationOptions): string {
   let content = '';
 
   // Group files by language
   const filesByLanguage: Record<string, any[]> = {};
   files.forEach(file => {
-    if (!filesByLanguage[file.language]) {
-      filesByLanguage[file.language] = [];
+    const language = file.language || 'unknown';
+    if (!filesByLanguage[language]) {
+      filesByLanguage[language] = [];
     }
-    filesByLanguage[file.language].push(file);
+    filesByLanguage[language].push(file);
   });
 
   Object.entries(filesByLanguage).forEach(([language, languageFiles]) => {
     content += `### ${language.charAt(0).toUpperCase() + language.slice(1)} Files\n\n`;
     
     languageFiles.forEach(file => {
-      content += `#### ${file.relativePath}\n\n`;
+      if (file.relativePath) {
+        content += `#### ${file.relativePath}\n\n`;
+      }
       
       if (file.analysis && !file.analysis.error) {
         const analysis = file.analysis;
